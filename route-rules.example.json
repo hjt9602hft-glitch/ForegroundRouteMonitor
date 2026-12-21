@@ -1,0 +1,12 @@
+﻿{
+  "v2rayn-us-sample": {
+    "InterfaceName": null,
+    "Gateway": null,
+    "ExitIp": null,
+    "DisplayName": "VPN·美国",
+    "ProxyProcess": "xray.exe",
+    "ListenPort": 10808,
+    "NodeAddress": "203.0.113.20",
+    "Direct": false
+  }
+}
