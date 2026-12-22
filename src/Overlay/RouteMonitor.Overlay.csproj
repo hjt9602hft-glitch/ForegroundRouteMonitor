@@ -4,7 +4,7 @@
     <ProjectReference Include="..\Core\RouteMonitor.Core.csproj" />
     <ProjectReference Include="..\App\RouteMonitor.App.csproj" />
     <ProjectReference Include="..\Latency\RouteMonitor.Latency.csproj" />
-    <None Include="..\..\route-rules.example.json" Link="route-rules.example.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\route-rules.example.json" Link="route-rules.example.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
   <PropertyGroup>

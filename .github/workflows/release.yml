@@ -24,7 +24,17 @@ jobs:
         run: dotnet test ForegroundRouteMonitor.sln --configuration Release --nologo
 
       - name: Publish
-        run: dotnet publish src/Overlay/RouteMonitor.Overlay.csproj -c Release -o publish --nologo
+        run: dotnet publish src/Overlay/RouteMonitor.Overlay.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish --nologo
+
+      - name: Ensure example config is beside the exe
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "publish\route-rules.example.json")) {
+            Copy-Item "route-rules.example.json" "publish\route-rules.example.json"
+          }
+          if (-not (Test-Path "publish\RouteMonitor.Overlay.exe")) { throw "missing RouteMonitor.Overlay.exe" }
+          if (-not (Test-Path "publish\route-rules.example.json")) { throw "missing route-rules.example.json" }
+          Get-ChildItem publish | Format-Table Name, Length -AutoSize
 
       - name: Zip
         shell: pwsh
@@ -45,11 +55,11 @@ jobs:
           1. 下载并解压 `ForegroundRouteMonitor-${{ github.ref_name }}.zip`。
           2. 将 `route-rules.example.json` 复制为 `route-rules.json`，与 `RouteMonitor.Overlay.exe` 放在同一目录。
           3. 按本机代理监听端口修改 `ListenPort`（常见 10808 / 10809，以你的设置为准）。
-          4. 运行 `RouteMonitor.Overlay.exe`。
+          4. 运行 `RouteMonitor.Overlay.exe`。自包含包无需安装 .NET，解压即可运行。
 
           不要在配置里填写 UUID、密码、订阅链接或密钥。`NodeAddress` / `DisplayName` 可留空；节点国家由 GeoIP 查询，不会默认显示美国。
 
-          鼠标移到悬浮窗后可拖动移动，拖动右下角可缩放字体。需要 Windows 10/11 x64。
+          鼠标移到悬浮窗后可拖动移动，拖动右下角可缩放字体。系统要求 Windows 10/11 x64。
           '@
           $notesPath = "release-notes.md"
           [System.IO.File]::WriteAllText($notesPath, $notes.Trim())

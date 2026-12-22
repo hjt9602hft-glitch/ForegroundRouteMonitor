@@ -8,11 +8,11 @@ Windows 透明悬浮窗：显示**当前前台软件**走的是 **VPN 节点**�
 
 ## 系统要求
 
-Windows 10 / 11 x64
+Windows 10 / 11 x64。自包含发布包已内置运行时，**无需安装 .NET**，解压即可运行。
 
 ## 使用方法
 
-1. 从 [Releases](https://github.com/hjt9602hft-glitch/ForegroundRouteMonitor/releases) 下载 zip 并解压。
+1. 从 [Releases](https://github.com/hjt9602hft-glitch/ForegroundRouteMonitor/releases) 下载 zip 并解压（无需安装 .NET）。
 2. 把 `route-rules.example.json` 复制一份，改名为 `route-rules.json`，放在 `RouteMonitor.Overlay.exe` 同一目录。
 3. 按自己的代理软件修改 `ListenPort`（v2rayN 常见 HTTP 为 `10809`，SOCKS 为 `10808`，以你本机设置为准）。
 4. 运行 `RouteMonitor.Overlay.exe`。
@@ -55,7 +55,7 @@ Windows 10 / 11 x64
 
 ```powershell
 dotnet test ForegroundRouteMonitor.sln
-dotnet publish src/Overlay/RouteMonitor.Overlay.csproj -c Release -o publish
+dotnet publish src/Overlay/RouteMonitor.Overlay.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
 ## 许可证
