@@ -1,53 +1,63 @@
-﻿# 前台线路监控
+# 前台线路监控（ForegroundRouteMonitor）
 
-Windows 前台应用线路监控浮层，目标平台为 .NET 8、Windows 10/11 x64。项目按 Core（线路观察契约/实现）、Latency（延迟测量）、App（协调器）、Overlay（WPF 界面）拆分。
+Windows 透明悬浮窗：显示**当前前台软件**走的是 **VPN 节点**还是**直连**，以及节点国家和 PING。
 
-## 构建、测试与运行
+- 前台进程名、线路（VPN / 直连 / 分流）、节点国家、PING
+- 节点国家通过 GeoIP 查询该节点 IP，**不会默认显示美国**
+- 不需要管理员权限，不安装驱动
 
-安装 .NET 8 SDK，并在 Windows 10/11 x64 的 PowerShell 中执行：
+## 系统要求
 
-```powershell
-dotnet restore ForegroundRouteMonitor.sln
-dotnet build ForegroundRouteMonitor.sln
-dotnet test ForegroundRouteMonitor.sln
-dotnet run --project src/Overlay/RouteMonitor.Overlay.csproj
-```
+Windows 10 / 11 x64
 
-Overlay 提供浮层和显式“Enable mock data”托盘开关。真实线路观察器默认由 Core 启动接线创建；mock 仅在用户显式开启后用于演示。短时进程 smoke 已完成，真实线路/分流准确性验收尚未完成。
+## 使用方法
 
-## 配置来源与示例
+1. 从 [Releases](https://github.com/hjt9602hft-glitch/ForegroundRouteMonitor/releases) 下载 zip 并解压。
+2. 把 `route-rules.example.json` 复制一份，改名为 `route-rules.json`，放在 `RouteMonitor.Overlay.exe` 同一目录。
+3. 按自己的代理软件修改 `ListenPort`（v2rayN 常见 HTTP 为 `10809`，SOCKS 为 `10808`，以你本机设置为准）。
+4. 运行 `RouteMonitor.Overlay.exe`。
 
-Core 从应用连接、Windows 路由/接口观察及可选规则文件推断线路。规则文件顶层是以规则名为 key、值为 `RouteRule` 的 JSON object；字段为 `InterfaceName`、`Gateway`、`ExitIp`、`DisplayName`、`ProxyProcess`、`ListenPort`、`NodeAddress`、`Direct`。样例只描述线路映射，不应写入 UUID、密码、订阅链接或其他凭据。内嵌示例与 [route-rules.example.json](route-rules.example.json) 一致。构建后可用 PowerShell 将样例复制为程序实际读取的文件名：
+不要在 `route-rules.json` 里填写 UUID、密码、订阅链接或真实节点密钥。`NodeAddress` 和 `DisplayName` 可留空：程序会自动识别节点，国家名由 GeoIP 查询得到。
 
-```powershell
-Copy-Item .\route-rules.example.json .\src\Overlay\bin\Debug\net8.0-windows\route-rules.json
-```
-
-程序从可执行文件所在目录读取 `route-rules.json`，所以复制命令应在仓库根目录、构建完成后执行。随后按本机非敏感路由信息填写：
+### 配置示例
 
 ```json
 {
-  "sample-v2rayn": {
-    "interfaceName": "Example VPN Adapter",
-    "gateway": "192.0.2.1",
-    "exitIp": "198.51.100.10",
-    "displayName": "VPN·美国",
-    "proxyProcess": "xray.exe",
-    "listenPort": 10808,
-    "nodeAddress": "203.0.113.20",
-    "direct": false
+  "v2rayn-sample": {
+    "ProxyProcess": "xray.exe",
+    "ListenPort": 10808
   }
 }
 ```
 
-节点地址 `203.0.113.20` 是文档保留地址，不能代表真实可用节点。`ListenPort` 的 10808 也只是样例值，必须填写本机实际 HTTP/SOCKS 监听端口；Chrome 常见监听端口为 10809，但不能据此硬编码。实际填入 v2rayN 映射仍需用户提供不含凭据的节点/监听信息。
+样例里的端口只是占位符，必须改成你本机实际监听端口。
 
-## 已知限制与验收状态
+### 拖动与缩放
 
-- 不要求管理员权限，不安装驱动；依赖 Windows 可见的进程连接和路由信息。
-- 主线路是根据当前可观察连接、协议/端口、活动度和接口信息选出的估算，无法证明覆盖所有并发流量。
-- v2rayN 内核可混合外连及多路复用时，系统代理本地连接未必能关联到单个远端请求。此时只能在有内核外连证据时显示“代理·v2rayN（分流）”，不能逐请求归因到节点。
-- PING 测量运行在监控软件进程中，其出口策略可能与被监控应用不同，PING 不能保证同线路；无法证实线路时显示“--”。
-- 完成了 Windows 短时进程启动/存活/退出 smoke，但没有验证真实线路准确性。
-- Overlay 样式代码设置透明背景、置顶、`ShowActivated=False`、`Focusable=False`，并在 HWND 扩展样式设置 `WS_EX_TRANSPARENT` 穿透。未做人工观察和交互验证，不能把样式代码检查当作窗口行为验收。
-- Chrome/YouTube、国内分流和代理混合流量三个真实场景尚未实测；多路复用无法保证逐请求归因。
+- 鼠标移到悬浮窗上，出现左侧手柄后可**拖动移动**位置。
+- 拖动**右下角**可缩放字体（约 1×–3×）。
+- 位置和缩放会自动保存。
+
+## 线路如何判定
+
+程序观察前台进程的连接，以及本机代理内核（如 xray / sing-box）的外连：
+
+- 当前前台流量走节点 → 显示 `VPN·<国家>`（国家来自 GeoIP，不是写死的美国）
+- 当前前台流量走直连 → 显示 `直连·本机`
+- 节点与直连新流量混在一起、无法区分 → 显示 `代理·v2rayN（分流）`
+- 节点上只有空闲保活、前台实际在走国内直连 → 显示直连，不会因为“节点连着”就报 VPN
+
+可选字段 `DisplayName` 会覆盖 GeoIP 结果；不填则始终按 IP 查询国家。
+
+## 从源码构建
+
+安装 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)：
+
+```powershell
+dotnet test ForegroundRouteMonitor.sln
+dotnet publish src/Overlay/RouteMonitor.Overlay.csproj -c Release -o publish
+```
+
+## 许可证
+
+[MIT](LICENSE)

@@ -3,3 +3,5 @@ obj/
 .vs/
 *.user
 route-rules.json
+release/
+publish/

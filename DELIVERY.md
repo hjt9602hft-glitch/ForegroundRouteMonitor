@@ -6,7 +6,7 @@
 - Latency、Overlay：保留此前从各自模块树复制的实现与测试。
 - App：协调器即时发布空 PING 路线；只对可确认的非 loopback、非 Unknown、非分流歧义远端启动后台测量；切换取消旧测量并以版本号阻止过期结果覆盖新路线。
 - 启动：WPF Overlay 默认创建 Core `ForegroundRouteMonitor`，`RulesPath` 指向程序目录 `route-rules.json`；样例见 `route-rules.example.json`，顶层是以规则名为 key 的 `Dictionary<string, RouteRule>`。
-- 配置样例使用最终字段 `InterfaceName`、`Gateway`、`ExitIp`、`DisplayName`、`ProxyProcess`、`ListenPort`、`NodeAddress`、`Direct`，显示名为“VPN·美国”，节点地址为文档保留网段 `203.0.113.20`，未包含 UUID、密码、订阅或真实凭据。
+- 配置样例使用最终字段 `InterfaceName`、`Gateway`、`ExitIp`、`DisplayName`、`ProxyProcess`、`ListenPort`、`NodeAddress`、`Direct`。`DisplayName` 与 `NodeAddress` 留空，国家由 GeoIP 查询，`ListenPort` 为占位值 `10808`；未包含 UUID、密码、订阅或真实凭据。
 
 ## 验证记录
 
